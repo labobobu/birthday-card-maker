@@ -1953,27 +1953,31 @@ function initCandles() {
     if (detecting || micReady) return;
     detecting = true;
     
+    // 先更新提示，让用户知道正在请求
+    const instr = document.getElementById('blowInstruction');
+    if (instr) instr.textContent = '正在启动麦克风...';
+    
     navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       // iOS 需要手动 resume
-      if (ctx.state === 'suspended') ctx.resume();
-      const src = ctx.createMediaStreamSource(stream);
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      analyser.smoothingTimeConstant = 0.6;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.4;
       src.connect(analyser);
       data = new Uint8Array(analyser.frequencyBinCount);
       micReady = true;
       
       // 更新提示文字
-      const instr = document.getElementById('blowInstruction');
-      if (instr) instr.textContent = '对着手机下方吹气～';
+      if (instr) instr.textContent = '对着蜡烛用力吹气～';
       
       detectBlow();
-    }).catch(() => {
+    }).catch(err => {
       // 麦克风不可用，用点击即可
-      const instr = document.getElementById('blowInstruction');
-      if (instr) instr.textContent = '点击蜡烛吹灭';
+      if (instr) instr.textContent = '点击蜡烛吹灭（麦克风未授权）';
       detecting = false;
     });
   }
@@ -1982,18 +1986,18 @@ function initCandles() {
     if (!analyser || !data) return;
     analyser.getByteFrequencyData(data);
     
-    // 取低频段（吹气主要是低频噪音），扩大检测范围适配手机麦克风
+    // 取低频段（吹气主要是低频噪音），更宽范围检测
     let sum = 0;
     let count = 0;
-    for (let i = 2; i < 40; i++) { sum += data[i]; count++; }
+    for (let i = 1; i < 30; i++) { sum += data[i]; count++; }
     const avg = sum / count;
     
-    // 手机灵敏度阈值调低一点（手机麦克风通常更灵敏）
-    const threshold = 25;
-    const blowTarget = 70;
+    // 降低阈值，手机更灵敏
+    const threshold = 15;       // 环境噪音阈值（超过就开始积累）
+    const blowTarget = 50;      // 吹灭目标值（累计到就吹灭）
     
     if (avg > threshold) {
-      blowIntensity = Math.min(100, blowIntensity + avg / 7);
+      blowIntensity = Math.min(100, blowIntensity + avg / 5);
       const progress = document.getElementById('blowProgress');
       const bar = document.getElementById('blowProgressBar');
       if (progress) {
@@ -2004,7 +2008,7 @@ function initCandles() {
       const candleEls = document.querySelectorAll('.candle');
       candleEls.forEach(c => {
         if (!c.classList.contains('out')) {
-          c.style.transform = 'translate(-50%, -50%) translateX(' + ((Math.random()-.5)*8) + 'px) scale(' + (1+blowIntensity/350) + ')';
+          c.style.transform = 'translate(-50%, -50%) translateX(' + ((Math.random()-.5)*10) + 'px) scale(' + (1+blowIntensity/250) + ')';
         }
       });
       
