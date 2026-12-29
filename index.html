@@ -5,9 +5,46 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>生日贺卡定制生成器 · INS风</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  /* 加载遮罩 */
+  #pageLoader {
+    position: fixed;
+    inset: 0;
+    background: #FAF6F2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 99999;
+    transition: opacity 0.5s;
+  }
+  #pageLoader.hide { opacity: 0; pointer-events: none; }
+  .loader-cake { font-size: 48px; margin-bottom: 16px; animation: bounce 1s infinite; }
+  .loader-text { font-size: 14px; color: #8B7355; font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+  .loader-bar { width: 120px; height: 3px; background: #E8D8C8; border-radius: 2px; margin-top: 14px; overflow: hidden; }
+  .loader-bar::after {
+    content: '';
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: #D4AF37;
+    border-radius: 2px;
+    animation: loaderMove 1.2s infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes loaderMove {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
   
   :root {
     --cream: #FDF8F3;
@@ -805,6 +842,13 @@
 </head>
 <body>
 
+<!-- 加载遮罩 -->
+<div id="pageLoader">
+  <div class="loader-cake">🎂</div>
+  <div class="loader-text">贺卡加载中...</div>
+  <div class="loader-bar"></div>
+</div>
+
 <div class="header">
   <h1><span>Happy Birthday</span> 贺卡定制</h1>
   <p>填写信息，一键生成专属生日贺卡</p>
@@ -1114,6 +1158,12 @@ let generated = false;
 
 // ========== 初始化 ==========
 document.addEventListener('DOMContentLoaded', () => {
+  // 隐藏加载遮罩
+  setTimeout(() => {
+    const loader = document.getElementById('pageLoader');
+    if (loader) loader.classList.add('hide');
+  }, 300);
+  
   // 检查是否为贺卡展示模式（URL带参数时直接展示贺卡）
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('mode') === 'card') {
@@ -1204,7 +1254,7 @@ const STYLE_CONFIG = {
     polaroidStyle: 'classic',
     cakeStyle: 'luxury',
     cakeFilter: 'sepia(0.2) saturate(1.15) brightness(1.03) hue-rotate(-8deg)',
-    fontLinks: `<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet">`
+    fontLinks: `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Dancing+Script:wght@400;600;700&display=swap" rel="stylesheet"></noscript>`
   },
   cute: {
     name: '可爱风',
