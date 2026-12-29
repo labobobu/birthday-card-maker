@@ -1915,9 +1915,28 @@ function initCandles() {
     }
   });
   
+  // 防止滑动翻页误触蜡烛：翻页后500ms内不响应点击
+  let candleClickLocked = false;
+  function lockCandleClick() {
+    candleClickLocked = true;
+    setTimeout(() => { candleClickLocked = false; }, 600);
+  }
+  // 监听翻页，翻页时锁定蜡烛点击
+  const observer = new MutationObserver(() => {
+    const cakePage = document.querySelector('.cake-page');
+    if (cakePage && cakePage.classList.contains('active')) {
+      lockCandleClick();
+    }
+  });
+  const pagesContainer = document.querySelector('.pages-container');
+  if (pagesContainer) {
+    observer.observe(pagesContainer, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  
   const candles = document.querySelectorAll('.candle');
   candles.forEach(c => {
-    c.addEventListener('click', () => {
+    c.addEventListener('click', e => {
+      if (candleClickLocked || allBlown) return;
       const idx = parseInt(c.dataset.candle);
       blowCandle(idx);
     });
@@ -2009,6 +2028,7 @@ function initCandles() {
   const candleArea = document.querySelector('.candles');
   if (candleArea) {
     candleArea.addEventListener('click', () => {
+      if (candleClickLocked) return;
       if (!micReady) startMicDetection();
     });
   }
@@ -2017,14 +2037,10 @@ function initCandles() {
   const cakePage = document.querySelector('.cake-page');
   if (cakePage) {
     cakePage.addEventListener('click', () => {
+      if (candleClickLocked) return;
       if (!micReady) startMicDetection();
     });
   }
-  
-  // 尝试自动启动（电脑端可能成功）
-  try {
-    startMicDetection();
-  } catch(e) {}
 }
 
 function blowCandle(index) {
