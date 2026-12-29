@@ -1999,6 +1999,8 @@ function initEnvelope() {
   wrapper.addEventListener('click', () => {
     if (wrapper.classList.contains('open')) return;
     wrapper.classList.add('open');
+    // 信封打开时初始化音频上下文（利用用户点击事件满足浏览器自动播放策略）
+    if (typeof initAudioContext === 'function') initAudioContext();
     setTimeout(() => {
       scene.classList.add('hidden');
       cardScene.classList.add('active');
@@ -2145,6 +2147,18 @@ function launchConfetti(count = 100) {
 let isPlaying = false;
 let musicTimer = null;
 let bgAudio = null;
+let audioContext = null;
+
+// 初始化音频上下文（必须在用户交互后调用）
+function initAudioContext() {
+  if (!audioContext) {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioContext.state === 'suspended') {
+    audioContext.resume();
+  }
+}
+
 function initMusic() {
   const btn = document.getElementById('musicBtn');
   
@@ -2155,6 +2169,9 @@ function initMusic() {
   }
   
   btn.addEventListener('click', () => {
+    // 确保音频上下文已启动
+    initAudioContext();
+    
     if (isPlaying) { 
       stopMusic(); 
       btn.classList.remove('playing'); 
@@ -2166,17 +2183,18 @@ function initMusic() {
   });
 }
 function playSong() {
+  // 无音乐模式
+  if (CONFIG.musicType === 'none') return;
+  
   // 自定义音乐模式
   if (CONFIG.musicType === 'custom' && bgAudio) {
-    bgAudio.play().catch(() => {});
+    bgAudio.play().catch(e => console.log('音乐播放失败:', e));
     return;
   }
   
-  // 无音乐
-  if (CONFIG.musicType === 'none') return;
-  
   // 预设旋律模式
-  if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  initAudioContext();
+  if (!audioContext) return;
   
   const songs = {
     classic: [
