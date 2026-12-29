@@ -1140,6 +1140,14 @@
 <div class="footer">BIRTHDAY CARD MAKER · 用心制作每一份祝福</div>
 
 <script>
+// 全局错误捕获
+window.addEventListener('error', e => {
+  const errDiv = document.createElement('div');
+  errDiv.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#ff6b6b;color:#fff;padding:12px;font-size:14px;z-index:999999;font-family:sans-serif;';
+  errDiv.textContent = '错误: ' + e.message + ' (行' + e.lineno + ')';
+  document.body.appendChild(errDiv);
+});
+
 // ========== 状态管理 ==========
 const state = {
   style: 'ins',
@@ -2049,13 +2057,19 @@ function initEnvelope() {
   wrapper.addEventListener('click', () => {
     if (wrapper.classList.contains('open')) return;
     wrapper.classList.add('open');
-    // 信封打开时初始化音频上下文（利用用户点击事件满足浏览器自动播放策略）
+    // 信封打开时初始化音频上下文并自动播放（利用用户点击事件满足浏览器自动播放策略）
     if (typeof initAudioContext === 'function') initAudioContext();
     setTimeout(() => {
       scene.classList.add('hidden');
       cardScene.classList.add('active');
       musicBtn.classList.add('show');
       launchConfetti(80);
+      // 自动播放音乐
+      if (typeof playSong === 'function' && CONFIG.musicType !== 'none') {
+        isPlaying = true;
+        musicBtn.classList.add('playing');
+        playSong();
+      }
     }, 1000);
   });
 }
@@ -2248,16 +2262,29 @@ function playSong() {
   
   const songs = {
     classic: [
-      {f:264,d:.375},{f:264,d:.125},{f:297,d:.5},{f:264,d:.5},{f:352,d:.5},{f:330,d:1},
-      {f:264,d:.375},{f:264,d:.125},{f:297,d:.5},{f:264,d:.5},{f:396,d:.5},{f:352,d:1}
+      // 完整生日快乐歌（C大调）
+      // 第一段：Happy birthday to you
+      {f:262,d:.4},{f:262,d:.2},{f:294,d:.6},{f:262,d:.6},{f:349,d:.6},{f:330,d:1.2},
+      // 第二段：Happy birthday to you
+      {f:262,d:.4},{f:262,d:.2},{f:294,d:.6},{f:262,d:.6},{f:392,d:.6},{f:349,d:1.2},
+      // 第三段：Happy birthday dear [name]
+      {f:262,d:.4},{f:262,d:.2},{f:523,d:.6},{f:440,d:.6},{f:349,d:.5},{f:330,d:.6},{f:294,d:1},
+      // 第四段：Happy birthday to you
+      {f:466,d:.4},{f:466,d:.2},{f:440,d:.6},{f:349,d:.6},{f:392,d:.6},{f:349,d:1.2}
     ],
     gentle: [
-      {f:264,d:.6},{f:297,d:.4},{f:330,d:.6},{f:297,d:.4},{f:264,d:.8},
-      {f:264,d:.6},{f:297,d:.4},{f:330,d:.6},{f:352,d:.8},{f:330,d:.6},{f:297,d:.6},{f:264,d:1}
+      // 温柔版（慢节奏，钢琴感）
+      {f:262,d:.7},{f:294,d:.5},{f:330,d:.7},{f:294,d:.5},{f:262,d:.9},
+      {f:262,d:.7},{f:294,d:.5},{f:330,d:.7},{f:349,d:.9},{f:330,d:.7},{f:294,d:.7},{f:262,d:1.2},
+      {f:262,d:.6},{f:330,d:.6},{f:392,d:.8},{f:349,d:.6},{f:330,d:.6},{f:294,d:.8},{f:262,d:1},
+      {f:294,d:.6},{f:330,d:.6},{f:294,d:.6},{f:262,d:.8},{f:220,d:.6},{f:262,d:1.2}
     ],
     happy: [
-      {f:528,d:.2},{f:528,d:.1},{f:594,d:.25},{f:528,d:.25},{f:704,d:.25},{f:660,d:.5},
-      {f:528,d:.2},{f:528,d:.1},{f:594,d:.25},{f:528,d:.25},{f:792,d:.25},{f:704,d:.5}
+      // 欢快版（快节奏，八音盒感）
+      {f:523,d:.25},{f:523,d:.15},{f:587,d:.3},{f:523,d:.3},{f:698,d:.3},{f:659,d:.7},
+      {f:523,d:.25},{f:523,d:.15},{f:587,d:.3},{f:523,d:.3},{f:784,d:.3},{f:698,d:.7},
+      {f:523,d:.25},{f:523,d:.15},{f:1047,d:.3},{f:880,d:.3},{f:698,d:.3},{f:659,d:.3},{f:587,d:.6},
+      {f:932,d:.25},{f:932,d:.15},{f:880,d:.3},{f:698,d:.3},{f:784,d:.3},{f:698,d:.7}
     ]
   };
   const notes = songs[CONFIG.musicType] || songs.classic;
