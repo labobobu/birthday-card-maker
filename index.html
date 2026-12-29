@@ -1921,11 +1921,25 @@ function initCandles() {
     candleClickLocked = true;
     setTimeout(() => { candleClickLocked = false; }, 600);
   }
-  // 监听翻页，翻页时锁定蜡烛点击
+  // 监听翻页，进入蛋糕页时自动启动吹气检测
   const observer = new MutationObserver(() => {
     const cakePage = document.querySelector('.cake-page');
     if (cakePage && cakePage.classList.contains('active')) {
       lockCandleClick();
+      // 延迟500ms启动吹气检测
+      setTimeout(() => {
+        if (globalMicReady && !micReady) {
+          // 麦克风已经准备好了，直接启动检测
+          startMicDetectionWithStream(globalMicStream);
+        } else if (globalMicFailed) {
+          const instr = document.getElementById('blowInstruction');
+          if (instr) instr.textContent = '点击蜡烛吹灭';
+        } else {
+          // 还没授权，提示点击启动
+          const instr = document.getElementById('blowInstruction');
+          if (instr) instr.textContent = '点击蜡烛开启吹气';
+        }
+      }, 500);
     }
   });
   const pagesContainer = document.querySelector('.pages-container');
@@ -1937,13 +1951,22 @@ function initCandles() {
   candles.forEach(c => {
     c.addEventListener('click', e => {
       if (candleClickLocked || allBlown) return;
-      const idx = parseInt(c.dataset.candle);
-      blowCandle(idx);
+      // 麦克风不可用的话，点击吹灭
+      if (micFailed || globalMicFailed) {
+        const idx = parseInt(c.dataset.candle);
+        blowCandle(idx);
+        return;
+      }
+      // 麦克风还没启动，点击启动
+      if (!micReady) {
+        startMicDetection();
+      }
     });
   });
   
   // 麦克风吹气检测（手机端需点击启动）
   let micReady = false;
+  let micFailed = false;
   let blowIntensity = 0;
   let analyser = null;
   let data = null;
@@ -1958,28 +1981,41 @@ function initCandles() {
     if (instr) instr.textContent = '正在启动麦克风...';
     
     navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
-      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      // iOS 需要手动 resume
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      const src = audioCtx.createMediaStreamSource(stream);
-      analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      analyser.smoothingTimeConstant = 0.4;
-      src.connect(analyser);
-      data = new Uint8Array(analyser.frequencyBinCount);
-      micReady = true;
-      
-      // 更新提示文字
-      if (instr) instr.textContent = '对着蜡烛用力吹气～';
-      
-      detectBlow();
+      setupMicAnalyser(stream);
     }).catch(err => {
       // 麦克风不可用，用点击即可
       if (instr) instr.textContent = '点击蜡烛吹灭（麦克风未授权）';
+      micFailed = true;
       detecting = false;
     });
+  }
+  
+  // 用已有的流直接启动检测（信封打开时预请求的麦克风）
+  function startMicDetectionWithStream(stream) {
+    if (detecting || micReady) return;
+    detecting = true;
+    setupMicAnalyser(stream);
+  }
+  
+  function setupMicAnalyser(stream) {
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // iOS 需要手动 resume
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    const src = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    analyser.smoothingTimeConstant = 0.4;
+    src.connect(analyser);
+    data = new Uint8Array(analyser.frequencyBinCount);
+    micReady = true;
+    
+    // 更新提示文字
+    const instr = document.getElementById('blowInstruction');
+    if (instr) instr.textContent = '对着蜡烛用力吹气～';
+    
+    detectBlow();
   }
 
   function detectBlow() {
@@ -2028,21 +2064,20 @@ function initCandles() {
     requestAnimationFrame(detectBlow);
   }
 
-  // 点击蜡烛/蛋糕区域启动麦克风（适配手机端）
-  const candleArea = document.querySelector('.candles');
-  if (candleArea) {
-    candleArea.addEventListener('click', () => {
-      if (candleClickLocked) return;
-      if (!micReady) startMicDetection();
-    });
-  }
-  
-  // 也监听整个蛋糕页的点击
+  // 点击蛋糕空白区域：麦克风不可用时点击吹灭，否则启动麦克风
   const cakePage = document.querySelector('.cake-page');
   if (cakePage) {
-    cakePage.addEventListener('click', () => {
-      if (candleClickLocked) return;
-      if (!micReady) startMicDetection();
+    cakePage.addEventListener('click', e => {
+      if (candleClickLocked || allBlown) return;
+      // 点到蜡烛上的话不处理（蜡烛自己的事件处理）
+      if (e.target.closest('.candle')) return;
+      
+      if (micFailed || globalMicFailed) {
+        // 麦克风不可用，点击蛋糕也能吹灭
+        candlesLit.forEach((lit, i) => { if (lit) blowCandle(i); });
+      } else if (!micReady) {
+        startMicDetection();
+      }
     });
   }
 }
@@ -2069,6 +2104,26 @@ function blowCandle(index) {
   }
 }
 
+// 全局麦克风预请求（信封打开时调用）
+let globalMicStream = null;
+let globalMicReady = false;
+let globalMicFailed = false;
+
+function preRequestMic() {
+  if (globalMicReady || globalMicFailed) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    globalMicFailed = true;
+    return;
+  }
+  
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    globalMicStream = stream;
+    globalMicReady = true;
+  }).catch(() => {
+    globalMicFailed = true;
+  });
+}
+
 function initEnvelope() {
   const wrapper = document.getElementById('envelopeWrapper');
   const scene = document.getElementById('envelopeScene');
@@ -2079,6 +2134,10 @@ function initEnvelope() {
     wrapper.classList.add('open');
     // 信封打开时初始化音频上下文并自动播放（利用用户点击事件满足浏览器自动播放策略）
     if (typeof initAudioContext === 'function') initAudioContext();
+    
+    // 提前请求麦克风权限（利用用户点击事件），这样到蛋糕页直接能吹
+    if (typeof preRequestMic === 'function') preRequestMic();
+    
     setTimeout(() => {
       scene.classList.add('hidden');
       cardScene.classList.add('active');
