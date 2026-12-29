@@ -93,20 +93,19 @@
   
   /* ===== 主容器 ===== */
   .main-container {
-    max-width: 1100px;
+    max-width: 680px;
     margin: 0 auto;
     padding: 20px 20px 60px;
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    gap: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
     position: relative;
     z-index: 1;
   }
   
-  @media (max-width: 900px) {
-    .main-container {
-      grid-template-columns: 1fr;
-    }
+  .preview-panel {
+    display: flex;
+    justify-content: center;
   }
   
   /* ===== 风格选择 ===== */
@@ -557,11 +556,106 @@
     box-shadow: 0 6px 20px rgba(61, 53, 48, 0.2);
   }
   
+  /* ===== 分享图弹窗 ===== */
+  .share-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+  }
+  .share-modal.show { display: flex; }
+  .share-modal-content {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 24px 24px;
+    max-width: 380px;
+    width: 100%;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .share-modal-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    font-size: 22px;
+    color: #999;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .share-modal-title {
+    font-size: 20px;
+    font-weight: 600;
+    text-align: center;
+    color: #333;
+    margin-bottom: 6px;
+  }
+  .share-modal-subtitle {
+    font-size: 13px;
+    text-align: center;
+    color: #999;
+    margin-bottom: 18px;
+  }
+  .share-image-container {
+    background: #f8f8f8;
+    border-radius: 12px;
+    aspect-ratio: 9/16;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+    overflow: hidden;
+  }
+  .share-image-container canvas,
+  .share-image-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .share-loading {
+    color: #999;
+    font-size: 14px;
+  }
+  .share-actions {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .share-btn {
+    flex: 1;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .share-btn.primary {
+    background: linear-gradient(135deg, #E8B4B8, #B76E79);
+    color: #fff;
+  }
+  .share-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(183,110,121,0.3); }
+  .share-btn.secondary {
+    background: #f5f5f5;
+    color: #666;
+  }
+  .share-btn.secondary:hover { background: #eee; }
+  .share-tip {
+    font-size: 12px;
+    color: #aaa;
+    text-align: center;
+    line-height: 1.5;
+  }
+  
   /* ===== 预览区 ===== */
   .preview-panel {
-    position: sticky;
-    top: 30px;
-    align-self: start;
+    display: flex;
+    justify-content: center;
   }
   
   .preview-label {
@@ -957,15 +1051,15 @@
     
     <!-- 生成按钮 -->
     <button class="generate-btn" onclick="generateCard()">✨ 生成专属贺卡</button>
-    <button class="download-btn" id="downloadBtn" onclick="downloadCard()">📥 下载贺卡文件</button>
     
     <!-- 使用说明 -->
     <div class="tips">
       <div class="tips-title">💡 使用说明</div>
       <ul>
-        <li>在左侧填写信息，右侧手机预览实时更新</li>
-        <li>点击"生成贺卡"后可下载独立HTML文件</li>
-        <li>下载后发送给朋友，用浏览器打开即可查看</li>
+        <li>填写信息，下方手机预览实时更新</li>
+        <li>点击"生成贺卡"生成专属分享图</li>
+        <li>保存分享图发给微信/QQ好友</li>
+        <li>好友扫码即可查看完整互动贺卡</li>
         <li>支持麦克风吹蜡烛，也可以点击吹灭</li>
         <li>照片为可选，不上传则显示默认插画</li>
       </ul>
@@ -979,6 +1073,23 @@
       <div class="phone-notch"></div>
       <iframe class="preview-iframe" id="previewFrame" srcdoc=""></iframe>
     </div>
+  </div>
+</div>
+
+<!-- 分享图弹窗 -->
+<div class="share-modal" id="shareModal">
+  <div class="share-modal-content">
+    <div class="share-modal-close" onclick="closeShareModal()">✕</div>
+    <div class="share-modal-title">🎂 你的专属生日贺卡</div>
+    <div class="share-modal-subtitle">保存图片发给好友，扫码查看完整互动贺卡</div>
+    <div class="share-image-container" id="shareImageContainer">
+      <div class="share-loading">生成中...</div>
+    </div>
+    <div class="share-actions">
+      <button class="share-btn primary" onclick="saveShareImage()">📥 保存图片</button>
+      <button class="share-btn secondary" onclick="downloadCard()">📄 下载互动版HTML</button>
+    </div>
+    <div class="share-tip">💡 保存图片后发送到微信/QQ，好友长按扫码就能看贺卡啦</div>
   </div>
 </div>
 
@@ -1003,12 +1114,72 @@ let generated = false;
 
 // ========== 初始化 ==========
 document.addEventListener('DOMContentLoaded', () => {
+  // 检查是否为贺卡展示模式（URL带参数时直接展示贺卡）
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('mode') === 'card') {
+    showCardFromURL();
+    return;
+  }
+  
   initStyleSelector();
   initInputs();
   initPhotoUploads();
   initMusicOptions();
   updatePreview();
 });
+
+// ========== 贺卡展示模式 ==========
+function showCardFromURL() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const dataStr = urlParams.get('d');
+  
+  if (!dataStr) {
+    document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666;">贺卡数据丢失，请重新生成</div>';
+    return;
+  }
+  
+  try {
+    // 解码 base64 -> JSON
+    const jsonStr = decodeURIComponent(escape(atob(dataStr)));
+    const data = JSON.parse(jsonStr);
+    
+    // 应用数据到 state
+    state.style = data.style || 'ins';
+    state.name = data.name || '亲爱的你';
+    state.age = data.age || '25';
+    state.wishes = data.wishes || ['生日快乐！'];
+    state.sign = data.sign || '';
+    state.music = data.music || 'classic';
+    state.customMusic = data.customMusic || null;
+    state.customMusicName = data.customMusicName || '';
+    state.photos = data.photos || [null, null, null];
+    state.captions = data.captions || ['', '', ''];
+    
+    // 隐藏生成器界面，全屏展示贺卡
+    document.querySelector('.header').style.display = 'none';
+    document.querySelector('.main-container').style.display = 'none';
+    document.querySelector('.footer').style.display = 'none';
+    document.body.style.background = '#fff';
+    document.body.style.minHeight = '100vh';
+    
+    // 创建全屏贺卡容器（用iframe确保脚本执行）
+    const cardContainer = document.createElement('div');
+    cardContainer.className = 'fullscreen-card';
+    cardContainer.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000;z-index:9999;';
+    cardContainer.innerHTML = `
+      <iframe id="fullCardFrame" style="width:100%;height:100%;border:none;max-width:420px;"></iframe>
+    `;
+    document.body.appendChild(cardContainer);
+    
+    // 用iframe加载贺卡HTML
+    const iframe = document.getElementById('fullCardFrame');
+    iframe.srcdoc = generateCardHTML();
+    
+  } catch(e) {
+    console.error('贺卡数据解析失败', e);
+    document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666;">贺卡加载失败，请重新生成</div>';
+  }
+}
 
 // ========== 风格配置 ==========
 const STYLE_CONFIG = {
@@ -2097,10 +2268,216 @@ function updatePreview() {
 
 // ========== 生成贺卡 ==========
 function generateCard() {
-  generated = true;
   launchConfettiEffect();
-  document.getElementById('downloadBtn').classList.add('show');
-  document.getElementById('downloadBtn').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  openShareModal();
+  generateShareImage();
+}
+
+// ========== 打开/关闭分享弹窗 ==========
+function openShareModal() {
+  document.getElementById('shareModal').classList.add('show');
+  document.getElementById('shareImageContainer').innerHTML = '<div class="share-loading">生成中...</div>';
+}
+function closeShareModal() {
+  document.getElementById('shareModal').classList.remove('show');
+}
+
+// ========== 生成分享图 ==========
+let shareImageDataUrl = null;
+
+function generateShareImage() {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 750, H = 1334; // 9:16 比例
+  canvas.width = W;
+  canvas.height = H;
+  
+  const style = STYLE_CONFIG[state.style] || STYLE_CONFIG.ins;
+  
+  // 1. 背景渐变
+  const colors = getStyleColors(state.style);
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, colors.bgTop);
+  bgGrad.addColorStop(1, colors.bgBottom);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+  
+  // 2. 装饰圆点
+  ctx.globalAlpha = 0.15;
+  for (let i = 0; i < 20; i++) {
+    ctx.beginPath();
+    ctx.arc(
+      Math.random() * W,
+      Math.random() * H,
+      10 + Math.random() * 30,
+      0, Math.PI * 2
+    );
+    ctx.fillStyle = colors.accent;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  
+  // 3. 顶部装饰文字
+  ctx.font = '300 28px "Playfair Display", serif';
+  ctx.fillStyle = colors.textLight;
+  ctx.textAlign = 'center';
+  ctx.fillText('HAPPY BIRTHDAY', W/2, 90);
+  
+  // 4. 大标题
+  ctx.font = '600 56px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = colors.textDark;
+  ctx.textAlign = 'center';
+  ctx.fillText(state.name + '', W/2, 180);
+  
+  // 5. 副标题
+  ctx.font = '300 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = colors.textLight;
+  ctx.fillText(state.age + '岁生日快乐', W/2, 230);
+  
+  // 6. 蛋糕图片（从预览里提取）
+  const cakeImg = new Image();
+  cakeImg.crossOrigin = 'anonymous';
+  
+  // 先绘制祝福语
+  const wishesY = 380;
+  ctx.font = '400 28px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = colors.textDark;
+  ctx.textAlign = 'center';
+  const wishes = state.wishes || [];
+  wishes.forEach((w, i) => {
+    ctx.fillText(w, W/2, wishesY + i * 45);
+  });
+  
+  // 7. 签名
+  if (state.sign) {
+    ctx.font = '300 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = colors.textLight;
+    ctx.fillText(state.sign, W/2, wishesY + wishes.length * 45 + 40);
+  }
+  
+  // 8. 二维码区域背景
+  const qrY = H - 380;
+  const qrBoxW = 280, qrBoxH = 280;
+  const qrBoxX = (W - qrBoxW) / 2;
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  roundRect(ctx, qrBoxX - 20, qrY - 20, qrBoxW + 40, qrBoxH + 100, 20);
+  ctx.fill();
+  
+  // 9. 生成二维码（用在线API）
+  const cardUrl = generateCardUrl();
+  const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=' + encodeURIComponent(cardUrl);
+  
+  const qrImg = new Image();
+  qrImg.crossOrigin = 'anonymous';
+  qrImg.onload = function() {
+    // 画二维码
+    ctx.drawImage(qrImg, qrBoxX + 10, qrY, 260, 260);
+    
+    // 10. 扫码提示
+    ctx.font = '500 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = colors.textDark;
+    ctx.textAlign = 'center';
+    ctx.fillText('扫码查看完整互动贺卡', W/2, qrY + 300);
+    
+    ctx.font = '300 20px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = colors.textLight;
+    ctx.fillText('支持吹蜡烛 · 背景音乐 · 左右滑动翻页', W/2, qrY + 335);
+    
+    // 11. 底部品牌
+    ctx.font = '300 18px "Playfair Display", serif';
+    ctx.fillStyle = colors.textLight;
+    ctx.globalAlpha = 0.6;
+    ctx.fillText('BIRTHDAY CARD', W/2, H - 40);
+    ctx.globalAlpha = 1;
+    
+    // 完成
+    shareImageDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const container = document.getElementById('shareImageContainer');
+    container.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = shareImageDataUrl;
+    container.appendChild(img);
+  };
+  
+  qrImg.onerror = function() {
+    // 二维码加载失败，画个占位
+    ctx.fillStyle = '#eee';
+    ctx.fillRect(qrBoxX, qrY, 260, 260);
+    ctx.font = '20px sans-serif';
+    ctx.fillStyle = '#999';
+    ctx.textAlign = 'center';
+    ctx.fillText('二维码生成中', W/2, qrY + 140);
+    
+    shareImageDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const container = document.getElementById('shareImageContainer');
+    container.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = shareImageDataUrl;
+    container.appendChild(img);
+  };
+  
+  qrImg.src = qrUrl;
+}
+
+// 辅助：圆角矩形
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+}
+
+// 辅助：获取风格颜色
+function getStyleColors(style) {
+  const map = {
+    ins:    { bgTop:'#FAF6F2', bgBottom:'#F0E0D0', accent:'#D4AF37', textDark:'#4A3728', textLight:'#8B7355' },
+    cute:   { bgTop:'#FFF8FA', bgBottom:'#FFE5EC', accent:'#FF8FA3', textDark:'#D63384', textLight:'#E8739A' },
+    sen:    { bgTop:'#F5F8EE', bgBottom:'#DCE8C8', accent:'#7CB342', textDark:'#558B2F', textLight:'#8BC34A' },
+    blue:   { bgTop:'#F0F7FB', bgBottom:'#CCE5F5', accent:'#5BA8D9', textDark:'#2E6B9E', textLight:'#6BB6E0' }
+  };
+  return map[style] || map.ins;
+}
+
+// 辅助：生成贺卡链接
+function generateCardUrl() {
+  // URL只存文字信息（照片base64太大，URL长度有限制）
+  // 需要带照片的完整版请下载HTML文件
+  const data = {
+    style: state.style,
+    name: state.name,
+    age: state.age,
+    wishes: state.wishes,
+    sign: state.sign,
+    music: state.music,
+    captions: state.captions
+  };
+  
+  const jsonStr = JSON.stringify(data);
+  const base64 = btoa(unescape(encodeURIComponent(jsonStr)));
+  
+  const baseUrl = window.location.origin + window.location.pathname;
+  return baseUrl + '?mode=card&d=' + encodeURIComponent(base64);
+}
+
+// ========== 保存分享图 ==========
+function saveShareImage() {
+  if (!shareImageDataUrl) {
+    alert('图片还在生成中，请稍候...');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = shareImageDataUrl;
+  a.download = `生日贺卡_${state.name}.jpg`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 // ========== 下载贺卡 ==========
